@@ -1,8 +1,8 @@
-# Baterka
+# SMorseS
 
 Send a message with your iPhone's flashlight, and read it on another iPhone with the camera.
 
-Baterka (Czech for "flashlight") is a small web app that uses Morse code. One person types a message and the flashlight blinks it. The other person points the camera at the light and the text appears on the screen. The phones are not connected in any way, there is only the light. The app runs in the browser, can be added to the Home Screen, and works offline after the first use. There is no account and nothing to install from the App Store.
+SMorseS (SMS with Morse inside) is a small web app that uses Morse code. One person types a message and the flashlight blinks it. The other person points the camera at the light and the text appears on the screen. The phones are not connected in any way, there is only the light. The app runs in the browser, can be added to the Home Screen, and works offline after the first use. There is no account and nothing to install from the App Store.
 
 ## What it does
 
@@ -18,7 +18,7 @@ It can also read Morse code from other lights, as long as the timing is regular.
 
 ## Put it on your iPhone
 
-1. Open the app's address in Safari: https://liqq24.github.io/baterka/
+1. Open the app's address in Safari: https://liqq24.github.io/smorses/
 2. Tap **Share → Add to Home Screen**.
 3. Open it once from the new icon while online. After that, it also works offline.
 
@@ -66,6 +66,6 @@ The code was written with the help of Claude.
 
 ## Use of the code
 
-This is a personal project. You are welcome to use the app and read the code. If you want to copy the code, change it, or publish your own version, please ask first by [opening an issue](https://github.com/Liqq24/baterka/issues).
+This is a personal project. You are welcome to use the app and read the code. If you want to copy the code, change it, or publish your own version, please ask first by [opening an issue](https://github.com/Liqq24/smorses/issues).
 
 The app is provided as is, with no guarantee that it works.

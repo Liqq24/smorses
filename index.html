@@ -2,13 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Baterka</title>
+<title>SMorseS</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="Send a message with the flashlight, or read one with the camera, in Morse code.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Baterka">
+<meta name="apple-mobile-web-app-title" content="SMorseS">
 <meta name="theme-color" content="#2340b8">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon.png">
@@ -92,7 +92,7 @@ canvas.tape{display:block;width:100%;height:64px;background:var(--lamp)}
 <body>
 <main id="home" class="page"><div>
   <div>
-    <h1>Baterka</h1>
+    <h1>SMorseS</h1>
     <p>Messages by flashlight, in Morse code.</p>
     <p id="why" role="status"></p>
     <button id="useScreen" hidden>Flash the screen instead</button>
@@ -160,10 +160,10 @@ canvas.tape{display:block;width:100%;height:64px;background:var(--lamp)}
     <h3>Camera permission</h3>
     <p>iPhone treats the flashlight as part of the camera, so sending asks for the camera too. No picture is used for sending. For home screen apps, iPhone forgets the permission every time the app is closed. This should stop it asking:</p>
     <ol><li>Open the iPhone's own Settings app.</li><li>Tap Apps, then Safari.</li><li>Under Settings for Websites, tap Camera and choose Allow.</li></ol>
-    <p>This allows the camera for all websites, not only Baterka.</p>
+    <p>This allows the camera for all websites, not only SMorseS.</p>
     <h3>Offline use</h3>
     <p id="off"></p>
-    <p>Version 1</p>
+    <p>Version 2</p>
   </form>
 </dialog>
 <script>
@@ -342,9 +342,9 @@ function measure(px, size) {
 const $ = id => document.getElementById(id), video = $('video'), wait = ms => new Promise(r => setTimeout(r, ms));
 const DOT = { slow: 300, normal: 200, fast: 120 };              // length of a dot in milliseconds
 const S = { speed: 'normal', light: 'torch', again: 'no', msg: '' };
-try { Object.assign(S, JSON.parse(localStorage.getItem('baterka') || '{}')); } catch {}
+try { Object.assign(S, JSON.parse(localStorage.getItem('smorses') || localStorage.getItem('baterka') || '{}')); } catch {}
 if (!DOT[S.speed]) S.speed = 'normal';
-const save = () => { try { localStorage.setItem('baterka', JSON.stringify(S)); } catch {} };
+const save = () => { try { localStorage.setItem('smorses', JSON.stringify(S)); } catch {} };
 
 let place = 'home', lock = null;
 function go(to, message, offer) {
@@ -587,7 +587,7 @@ gap(); preview();
 (async () => {
   let ok = false;
   try { await navigator.serviceWorker.register('sw.js'); ok = !!(await Promise.race([navigator.serviceWorker.ready, wait(6000)])); } catch {}
-  $('off').textContent = ok ? 'Ready. Baterka works without internet.' : 'Not ready yet. Open Baterka once more while you are online.';
+  $('off').textContent = ok ? 'Ready. SMorseS works without internet.' : 'Not ready yet. Open SMorseS once more while you are online.';
 })();
 </script>
 </body>

@@ -1,6 +1,6 @@
 {
-  "name": "Baterka",
-  "short_name": "Baterka",
+  "name": "SMorseS",
+  "short_name": "SMorseS",
   "description": "Send a message with the flashlight, or read one with the camera, in Morse code.",
   "start_url": "./",
   "scope": "./",
