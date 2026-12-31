@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Baterka</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Send a message with the flashlight, or read one with the camera, in Morse code.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Baterka">
+<meta name="theme-color" content="#2340b8">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<style>
+:root{--sea:#2340b8;--deep:#0c1645;--lamp:#fff3c9;--top:env(safe-area-inset-top,0px);--bot:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--sea);color:var(--lamp);font:17px/1.4 ui-rounded,-apple-system,system-ui,"Segoe UI",Roboto,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+button,textarea{font:inherit;color:inherit}
+button{border:0;cursor:pointer;touch-action:manipulation;border-radius:18px;min-height:52px;padding:0 18px;font-weight:650;background:var(--lamp);color:var(--deep)}
+:focus-visible{outline:3px solid var(--lamp);outline-offset:2px}
+.page{position:fixed;inset:0 0 calc(-1*var(--gap,0px));overflow:auto}
+.quiet{background:var(--deep);color:var(--lamp)}
+canvas.tape{display:block;width:100%;height:64px;background:var(--lamp)}
+
+#home>div{min-height:100%;max-width:460px;margin:0 auto;display:flex;flex-direction:column;justify-content:space-between;gap:24px;padding:calc(var(--top) + 36px) 0 calc(var(--bot) + var(--gap,0px) + 24px)}
+#home>div>*{margin:0 24px}
+#home h1{font-size:50px;line-height:1;margin:0 0 8px;letter-spacing:-.03em}
+#home p{margin:0}
+#why{margin-top:12px!important;font-weight:650}
+#useScreen{margin-top:10px}
+#write{display:grid;gap:10px;margin:0!important}
+#write>*{margin:0 24px}
+#write>canvas{margin:0;width:100%}
+#write label{font-weight:650}
+#msg{display:block;height:116px;resize:none;border:0;border-radius:18px;background:#fff;color:var(--deep);padding:14px 16px;font-size:21px;line-height:1.3;-webkit-user-select:text;user-select:text}
+#msg::placeholder{color:#6b7194}
+#info{font-size:15px;min-height:1.4em;overflow-wrap:anywhere}
+#home nav{display:grid;gap:12px;grid-template-columns:1fr auto}
+#home nav #send{grid-column:1/-1;min-height:84px;font-size:23px}
+#home nav #read{min-height:64px;font-size:19px}
+
+#sending{background:var(--sea)}
+#sending>div{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(var(--top) + 32px) 0 calc(var(--bot) + var(--gap,0px) + 28px)}
+#sendT{font-size:19px;font-weight:650;margin:0;text-align:center;padding:0 24px}
+#bulb{width:min(62vw,38vh);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:var(--deep);color:var(--lamp);font-size:min(28vw,17vh);font-weight:700;line-height:1}
+.on #bulb{background:var(--lamp);color:var(--deep);box-shadow:0 0 0 14px rgba(255,243,201,.25),0 0 0 32px rgba(255,243,201,.12)}
+#bulb.word{font-size:min(9vw,5vh)}
+#sendB{width:100%;text-align:center}
+#sendB button{margin-top:26px;min-width:200px;min-height:64px;font-size:20px}
+#sending.screen{background:#000}
+#sending.screen.on{background:#fff}
+#sending.screen #bulb,#sending.screen.on #bulb{background:none;box-shadow:none;color:#777}
+#sending.screen canvas{visibility:hidden}
+#sending.screen #sendT{color:#777}
+
+#reading{background:#000;display:flex;flex-direction:column;overflow:hidden}
+#view{position:relative;flex:1;overflow:hidden}
+#video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#video.away{position:fixed;inset:auto;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none}
+#ring{position:absolute;left:50%;top:54%;width:min(60vw,30vh);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;border:4px solid var(--lamp);box-shadow:0 0 0 200vmax rgba(5,9,35,.5)}
+#ring.lit{border-width:12px}
+#bar{position:absolute;z-index:1;top:calc(var(--top) + 10px);left:12px;right:12px;display:flex;justify-content:space-between}
+#say{position:absolute;left:16px;right:16px;bottom:14px;margin:0;text-align:center;font-weight:650;text-shadow:0 1px 5px #000}
+#panel{background:var(--sea);padding:14px 20px calc(var(--bot) + var(--gap,0px) + 16px);height:42%;display:flex;flex-direction:column;gap:10px}
+#old{font-size:15px;margin:0;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#text{flex:1;overflow:auto;font-size:30px;line-height:1.22;font-weight:700;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text}
+#text.unsure{font-weight:450;font-style:italic}
+#now{display:inline-block;margin-left:.15em;letter-spacing:.08em;font-weight:500;font-style:normal;color:#b9c6ff}
+#acts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+
+#set{border:0;padding:0;margin:0;width:100%;max-width:none;height:100%;max-height:none;background:#fff;color:var(--deep)}
+#set form{max-width:520px;margin:0 auto;padding:0 20px calc(var(--bot) + 32px)}
+#set header{position:sticky;top:0;z-index:1;background:#fff;margin:0 -20px;padding:calc(var(--top) + 12px) 20px 10px}
+#set h2{font-size:34px;margin:8px 0 14px;letter-spacing:-.02em}
+#set h3{font-size:18px;margin:28px 0 8px}
+#set p,#set ol{margin:8px 0;color:#3d4468;font-size:15px}
+#set ol{padding-left:22px}
+#set button{background:var(--deep);color:#fff}
+#set :focus-visible{outline-color:var(--deep)}
+.pick{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;border:0;padding:0;margin:0}
+.pick label{position:relative;display:grid;place-items:center;min-height:52px;border-radius:14px;background:#e9ecfa;font-weight:650;text-align:center}
+.pick input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer}
+.pick label:has(:checked){background:var(--sea);color:#fff}
+.pick label:has(:focus-visible){outline:3px solid var(--deep);outline-offset:2px}
+@media (max-height:620px){#home h1{font-size:38px}#msg{height:84px}#home nav #send{min-height:64px}#text{font-size:24px}}
+</style>
+</head>
+<body>
+<main id="home" class="page"><div>
+  <div>
+    <h1>Baterka</h1>
+    <p>Messages by flashlight, in Morse code.</p>
+    <p id="why" role="status"></p>
+    <button id="useScreen" hidden>Flash the screen instead</button>
+  </div>
+  <div id="write">
+    <label for="msg">Your message</label>
+    <textarea id="msg" maxlength="200" autocomplete="off" enterkeyhint="done" autocapitalize="sentences" placeholder="Type something short"></textarea>
+    <canvas id="tapeH" class="tape" aria-hidden="true"></canvas>
+    <div id="info"></div>
+  </div>
+  <nav>
+    <button id="send">Send by flashlight</button>
+    <button id="read" class="quiet">Read a signal</button>
+    <button id="gear" class="quiet">Settings</button>
+  </nav>
+</div></main>
+
+<div id="sending" class="page" hidden><div>
+  <p id="sendT" role="status"></p>
+  <div id="bulb" aria-hidden="true"></div>
+  <div id="sendB">
+    <canvas id="tapeS" class="tape" aria-hidden="true"></canvas>
+    <button id="stop">Stop</button>
+  </div>
+</div></div>
+
+<div id="reading" class="page" hidden>
+  <div id="view">
+    <div id="ring"></div>
+    <div id="bar"><button id="home1" class="quiet">‹ Home</button><button id="zoom" class="quiet" aria-label="Zoom">1×</button></div>
+    <p id="say" role="status"></p>
+  </div>
+  <canvas id="tapeR" class="tape" aria-hidden="true"></canvas>
+  <div id="panel">
+    <p id="old" hidden></p>
+    <div id="text" aria-live="polite"><span id="got"></span><span id="now" aria-hidden="true"></span></div>
+    <div id="acts"><button id="clear" class="quiet">Clear</button><button id="copy">Copy</button></div>
+  </div>
+</div>
+<video id="video" class="away" playsinline muted autoplay></video>
+
+<dialog id="set">
+  <form method="dialog">
+    <header><button value="ok">‹ Back</button></header>
+    <h2>Settings</h2>
+    <h3 id="h1">Speed</h3>
+    <fieldset class="pick" aria-labelledby="h1">
+      <label><input type="radio" name="speed" value="slow">Slow</label>
+      <label><input type="radio" name="speed" value="normal">Normal</label>
+      <label><input type="radio" name="speed" value="fast">Fast</label>
+    </fieldset>
+    <p>The other phone works out the speed by itself. Choose Slow for long distances or if letters come out wrong. Fast flashes more than three times a second, so avoid it near anyone with photosensitive epilepsy.</p>
+    <h3 id="h2">Send with</h3>
+    <fieldset class="pick" aria-labelledby="h2">
+      <label><input type="radio" name="light" value="torch">Flashlight</label>
+      <label><input type="radio" name="light" value="screen">Screen</label>
+    </fieldset>
+    <p>The screen is weaker, so turn the brightness up. It does not need the camera permission.</p>
+    <h3 id="h3">After the message</h3>
+    <fieldset class="pick" aria-labelledby="h3">
+      <label><input type="radio" name="again" value="no">Stop</label>
+      <label><input type="radio" name="again" value="yes">Repeat it</label>
+    </fieldset>
+    <p>Repeating helps if the other person needs time to find your light. It goes on until you tap Stop.</p>
+    <h3>Camera permission</h3>
+    <p>iPhone treats the flashlight as part of the camera, so sending asks for the camera too. No picture is used for sending. For home screen apps, iPhone forgets the permission every time the app is closed. This should stop it asking:</p>
+    <ol><li>Open the iPhone's own Settings app.</li><li>Tap Apps, then Safari.</li><li>Under Settings for Websites, tap Camera and choose Allow.</li></ol>
+    <p>This allows the camera for all websites, not only Baterka.</p>
+    <h3>Offline use</h3>
+    <p id="off"></p>
+    <p>Version 1</p>
+  </form>
+</dialog>
+<script>
+/* ---------- Morse code ---------- */
+/*MORSE*/
+const CODE = {
+  A: '.-', B: '-...', C: '-.-.', D: '-..', E: '.', F: '..-.', G: '--.', H: '....', I: '..', J: '.---', K: '-.-', L: '.-..', M: '--', N: '-.',
+  O: '---', P: '.--.', Q: '--.-', R: '.-.', S: '...', T: '-', U: '..-', V: '...-', W: '.--', X: '-..-', Y: '-.--', Z: '--..',
+  0: '-----', 1: '.----', 2: '..---', 3: '...--', 4: '....-', 5: '.....', 6: '-....', 7: '--...', 8: '---..', 9: '----.',
+  '.': '.-.-.-', ',': '--..--', '?': '..--..', "'": '.----.', '!': '-.-.--', '/': '-..-.', '(': '-.--.', ')': '-.--.-', '&': '.-...',
+  ':': '---...', ';': '-.-.-.', '=': '-...-', '-': '-....-', _: '..--.-', '"': '.-..-.', $: '...-..-', '@': '.--.-.'
+};
+const LETTER = Object.fromEntries(Object.entries(CODE).map(([k, v]) => [v, k]));
+const START = '-.-.-', END = '.-.-.';         // the usual Morse signs for "message starts" and "message ends"
+const LOST = '\u25a1';                        // shown for a letter that could not be read
+const SWAP = { ß: 'SS', ł: 'L', Ł: 'L', đ: 'D', Đ: 'D', ø: 'O', Ø: 'O', æ: 'AE', Æ: 'AE', œ: 'OE', Œ: 'OE', ð: 'D', Ð: 'D', þ: 'TH', Þ: 'TH', ı: 'I',
+  '+': ' PLUS ', '%': ' PERCENT ', '€': ' EUR ', '\u201c': '"', '\u201d': '"', '\u201e': '"', '\u2019': "'", '\u2018': "'", '\u2013': '-', '\u2014': '-', '\u2026': '...' };
+
+// what can really be sent: Morse has no accents, no lower case and few signs
+function clean(text) {
+  return [...text].map(c => SWAP[c] ?? c).join('').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase()
+    .replace(/\s+/g, ' ').replace(/[^ ]/gu, c => CODE[c] ? c : '').replace(/ +/g, ' ').trim();
+}
+// the message as light: a list of on and off, measured in dots
+function plan(text) {
+  const segs = [], names = [];
+  let u = 0;
+  const add = (on, n) => { segs.push({ on, u0: u, u1: u += n }); };
+  const sign = (code, name) => {
+    const from = u;
+    [...code].forEach((c, i) => { if (i) add(false, 1); add(true, c === '-' ? 3 : 1); });
+    names.push({ name, u0: from, u1: u });
+  };
+  sign(START, 'start');
+  for (const word of text.split(' ')) { add(false, 7); [...word].forEach((c, i) => { if (i) add(false, 3); sign(CODE[c], c); }); }
+  add(false, 7);
+  sign(END, 'end');
+  return { segs, names, units: u };
+}
+
+/* Reading. Every measurement since the message began is kept and read again from the beginning
+   each time. So a letter that was first read wrong is corrected once more of the message is known. */
+
+// brightness over time -> periods of light and dark
+function slice(ts, v, least) {
+  const n = ts.length, W = 2500, hi = new Float64Array(n), lo = new Float64Array(n);
+  const slide = (out, better) => {          // highest / lowest value within 2.5 s on either side
+    const q = []; let h = 0, r = 0;
+    for (let i = 0; i < n; i++) {
+      while (r < n && ts[r] <= ts[i] + W) { while (q.length > h && !better(v[q[q.length - 1]], v[r])) q.pop(); q.push(r++); }
+      while (ts[q[h]] < ts[i] - W) h++;
+      out[i] = v[q[h]];
+    }
+  };
+  slide(hi, (a, b) => a > b); slide(lo, (a, b) => a < b);
+  const segs = [];
+  let on = false, from = ts[0];
+  for (let i = 0; i < n; i++) {
+    const span = hi[i] - lo[i], x = span < least ? 0 : (v[i] - lo[i]) / span, next = on ? x > .4 : x > .6;
+    if (next === on) continue;
+    let t = ts[i];
+    if (i && span >= least) { const mid = lo[i] + span / 2, d = v[i] - v[i - 1], k = d ? (mid - v[i - 1]) / d : 1; if (k > 0 && k < 1) t = ts[i - 1] + (t - ts[i - 1]) * k; }
+    if (t > from) segs.push({ on, t0: from, t1: t });
+    on = next; from = t;
+  }
+  if (n) segs.push({ on, t0: from, t1: ts[n - 1], open: true });
+  return segs;
+}
+// flickers shorter than the limit (a hand moved, a picture was lost) are filled in, the shortest first
+function steady(segs, limit) {
+  const out = segs.map(s => ({ ...s }));
+  for (;;) {
+    let k = -1, d = limit;
+    for (let i = 1; i < out.length - 1; i++) { const x = out[i].t1 - out[i].t0; if (x < d) { d = x; k = i; } }
+    if (k < 0) return out;
+    out[k - 1].t1 = out[k + 1].t1; out[k - 1].open = out[k + 1].open; out.splice(k, 2);
+  }
+}
+const mean = a => a.reduce((s, x) => s + x, 0) / a.length;
+const near = (x, m, by) => Math.abs(x - m) <= m * by;
+
+// marks -> text. u = length of a dot, b = how much longer than real the light looks to the camera
+function spell(marks, now, from, u, b) {
+  let out = '', cur = '', done = false, bad = 0, end = marks.length, err = 0, last = from;
+  for (let pass = 0; pass < 3; pass++) {
+    const dots = [], dashes = [];
+    for (let i = from; i < marks.length; i++) { const d = marks[i].t1 - marks[i].t0; if (d > 5 * u + b) break; if (!marks[i].open) (d < 2 * u + b ? dots : dashes).push(d); }
+    if (dots.length < 2 || dashes.length < 2) break;
+    const nu = (mean(dashes) - mean(dots)) / 2;
+    if (!near(nu, u, .4)) break;
+    u = nu; b = mean(dots) - u;
+  }
+  let n = 0;
+  for (let i = from; i < marks.length; i++) {
+    const m = marks[i], d = m.t1 - m.t0;
+    if (d > 5 * u + b) { end = i; break; }                       // a steady light is not part of a message
+    if (m.open && d < 2 * u + b) { last = i; break; }            // still lit, too early to tell
+    const dash = d >= 2 * u + b;
+    if (!m.open) { err += Math.abs(d - (dash ? 3 * u : u) - b) / u; n++; }
+    cur += dash ? '-' : '.'; last = i;
+    const g = (marks[i + 1] ? marks[i + 1].t0 : now) - m.t1 + b;
+    if (m.open || g < 2 * u) continue;
+    if (cur === END) { done = true; end = i + 1; cur = ''; break; }
+    if (cur !== START) { if (!LETTER[cur]) bad++; out += LETTER[cur] || LOST; }
+    cur = '';
+    if (g > 5 * u) out += ' ';
+  }
+  return { text: out.trim(), cur, done, bad, u, b, err: n ? err / n : 1, end, until: marks[Math.min(last, marks.length - 1)].t1 };
+}
+function readMarks(segs, now) {
+  const marks = segs.filter(s => s.on), len = marks.map(m => m.t1 - m.t0);
+  for (let i = marks.length - 5; i >= 0; i--) {                  // the newest start sign
+    const D = mean([len[i], len[i + 2], len[i + 4]]), d = mean([len[i + 1], len[i + 3]]), u = (D - d) / 2, b = d - u;
+    if (u < 25 || D < 1.7 * d || Math.abs(b) > .75 * u) continue;
+    if (![0, 2, 4].every(k => near(len[i + k], D, .3)) || ![1, 3].every(k => Math.abs(len[i + k] - d) < .5 * u)) continue;
+    if (![0, 1, 2, 3].every(k => { const g = marks[i + k + 1].t0 - marks[i + k].t1 + b; return g > .4 * u && g < 1.9 * u; })) continue;
+    if ((marks[i + 5] ? marks[i + 5].t0 : now) - marks[i + 4].t1 + b < 2.2 * u) continue;
+    if (i && marks[i].t0 - marks[i - 1].t1 + b < 2.2 * u) continue;
+    return { kind: 'sure', from: marks[i].t0, ...spell(marks, now, i, u, b) };
+  }
+  // no start sign: the reader came late, or the sender is not this app. Guess the speed from the marks alone.
+  let a = marks.length;
+  while (a > 0 && len[a - 1] < 2000 && (a === marks.length || marks[a].t0 - marks[a - 1].t1 < 4500)) a--;
+  const some = len.slice(a, marks.length && marks[marks.length - 1].open ? -1 : undefined).sort((x, y) => x - y);
+  if (some.length < 6) return null;
+  let best = null;
+  for (let k = 1; k < some.length; k++) {
+    const s = mean(some.slice(0, k)), l = mean(some.slice(k)), r = l / s;
+    if (r < 1.9 || r > 5) continue;
+    const e = some.reduce((t, x, i) => t + Math.abs(x - (i < k ? s : l)), 0) / some.length / ((l - s) / 2);
+    if (!best || e < best.e) best = { e, u: (l - s) / 2, b: s - (l - s) / 2 };
+  }
+  if (!best || best.e > .3 || best.u < 25) return null;
+  const { u, b } = best, gaps = [];
+  for (let i = a; i < marks.length - 1; i++) gaps.push((marks[i + 1].t0 - marks[i].t1 + b) / u);
+  const fit = gaps.filter(g => near(g, 1, .45) || near(g, 3, .3) || near(g, 7, .3)).length / gaps.length;
+  if (fit < .75) return null;
+  const r = spell(marks, now, a, u, b);
+  return r.text.length < 2 || r.bad > r.text.length * .25 ? null : { kind: 'unsure', from: marks[a].t0, ...r };
+}
+/* Three ways to see the same light: its brightest spot, the size of the white area, and the overall
+   brightness inside the circle. The one that gives the cleanest reading wins. */
+const EYES = [['spot', 18], ['area', 1.6], ['all', 3]];
+function readLight(rec) {
+  const now = rec.t[rec.t.length - 1];
+  let best = null;
+  for (const [eye, least] of EYES) {
+    let segs = slice(rec.t, rec[eye], least);
+    for (const limit of [38, 60, 85, 115]) {
+      segs = steady(segs, limit);
+      const r = readMarks(segs, now);
+      if (r && limit > .62 * r.u) break;                         // would start to swallow real gaps
+      const rank = r ? (r.kind === 'sure' ? 100 : 0) + (r.done ? 20 : 0) + 40 - 10 * Math.min(4, r.bad) - 10 * Math.min(1, r.err) : segs.length > 1 ? -1 : -2;
+      if (!best || rank > best.rank + (best.r ? 1 : 0)) best = { rank, segs, r };
+    }
+  }
+  return best;
+}
+// one camera picture -> three numbers
+function measure(px, size) {
+  const hist = new Uint32Array(256), c = size / 2, rr = c * c;
+  let n = 0, sum = 0;
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    if ((x - c) ** 2 + (y - c) ** 2 > rr) continue;
+    const i = (y * size + x) * 4, l = (px[i] * 77 + px[i + 1] * 150 + px[i + 2] * 29) >> 8;
+    hist[l]++; sum += l; n++;
+  }
+  let need = 14, spot = 0, area = 0;
+  for (let l = 255; l >= 0 && need > 0; l--) { const k = Math.min(need, hist[l]); spot += k * l; need -= k; }
+  for (let l = 236; l < 256; l++) area += hist[l];
+  return { spot: spot / 14, area: Math.sqrt(area), all: sum / n };
+}
+/*END MORSE*/
+
+/* ---------- the app ---------- */
+const $ = id => document.getElementById(id), video = $('video'), wait = ms => new Promise(r => setTimeout(r, ms));
+const DOT = { slow: 300, normal: 200, fast: 120 };              // length of a dot in milliseconds
+const S = { speed: 'normal', light: 'torch', again: 'no', msg: '' };
+try { Object.assign(S, JSON.parse(localStorage.getItem('baterka') || '{}')); } catch {}
+if (!DOT[S.speed]) S.speed = 'normal';
+const save = () => { try { localStorage.setItem('baterka', JSON.stringify(S)); } catch {} };
+
+let place = 'home', lock = null;
+function go(to, message, offer) {
+  place = to;
+  $('home').hidden = to !== 'home'; $('sending').hidden = to !== 'sending'; $('reading').hidden = to !== 'reading';
+  if (to === 'reading') { $('view').prepend(video); video.className = ''; } else { document.body.append(video); video.className = 'away'; video.style.transform = ''; }
+  if (to === 'home') { run++; closeCamera(); $('why').textContent = message || ''; $('useScreen').hidden = !offer; preview(); awake(false); }
+  else awake(true);
+}
+async function awake(on) {                                       // keep the phone from locking itself
+  try {
+    if (on && !lock && navigator.wakeLock) { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => lock = null); if (place === 'home') lock.release(); }
+    else if (!on && lock) lock.release();
+  } catch {}
+}
+
+/* camera, used by both halves: iPhone's flashlight can only be reached through it */
+let stream = null, camTry = 0;
+function closeCamera() { camTry++; if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; video.srcObject = null; }
+async function openCamera(want) {
+  closeCamera();
+  const mine = ++camTry;
+  if (!navigator.mediaDevices) throw Object.assign(new Error(), { name: 'NoCamera' });
+  const got = await navigator.mediaDevices.getUserMedia({ audio: false, video: want });
+  if (mine !== camTry) { got.getTracks().forEach(t => t.stop()); throw Object.assign(new Error(), { name: 'Left' }); }
+  stream = got; video.srcObject = got;
+  try { await Promise.race([video.play(), wait(3000)]); } catch {}
+  return got.getVideoTracks()[0];
+}
+const canTorch = t => { try { return !!t.getCapabilities().torch; } catch { return false; } };
+async function openTorch() {
+  let t = await openCamera({ facingMode: { ideal: 'environment' }, width: { ideal: 640 }, height: { ideal: 480 } });
+  if (!canTorch(t)) await wait(600);                             // some phones know it only after a moment
+  if (!canTorch(t)) {                                            // this lens has no flashlight, try the others
+    const all = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput' && d.deviceId && !/front|facetime/i.test(d.label));
+    for (const d of all) { t = await openCamera({ deviceId: { exact: d.deviceId } }); if (canTorch(t)) break; }
+  }
+  if (!canTorch(t)) throw Object.assign(new Error(), { name: 'NoTorch' });
+  return on => Promise.race([t.applyConstraints({ advanced: [{ torch: on }] }), wait(3000).then(() => { throw Object.assign(new Error(), { name: 'Stuck' }); })]);
+}
+
+/* ---------- sending ---------- */
+let run = 0, shown = null;                                       // shown: where the tape is
+const until = async (t, mine) => { for (;;) { const left = t - performance.now(); if (run !== mine || left <= 0) return; await wait(Math.min(left, 100)); } };
+async function send() {
+  const text = clean($('msg').value);
+  if (!text) { $('why').textContent = $('msg').value.trim() ? 'Nothing here can be sent in Morse code. Use letters and numbers.' : 'Type a message first.'; $('useScreen').hidden = true; $('msg').focus(); return; }
+  document.activeElement?.blur();
+  const mine = ++run, bright = S.light === 'screen', p = plan(text), box = $('sending');
+  go('sending');
+  box.className = 'page' + (bright ? ' screen' : '');
+  shown = null; bulb(''); $('sendT').textContent = bright ? 'Turn the screen towards the other phone' : 'Point the flashlight at the other phone';
+  const live = () => run === mine;
+  try {
+    const raw = bright ? async () => {} : await openTorch();
+    if (!live()) return;
+    const lamp = async on => { box.classList.toggle('on', on); await raw(on); };
+    let dot = DOT[S.speed];
+    if (!bright) {                                               // how quickly does this phone's flashlight obey?
+      let slowest = 0;
+      for (let i = 0; i < 4 && live(); i++) { const t = performance.now(); await lamp(i % 2 === 0); if (i) slowest = Math.max(slowest, performance.now() - t); await wait(60); }
+      dot = Math.max(dot, Math.min(600, slowest * 1.6));
+    }
+    for (let round = 0; live(); round++) {
+      if (round) { shown = null; bulb(''); await until(performance.now() + Math.max(3000, 9 * dot), mine); }
+      if (!live()) return;
+      bulb('ready', true);
+      let next = performance.now() + Math.max(1500, 7 * dot);    // steady light first, so that the other person can aim
+      await lamp(true); await until(next, mine); if (!live()) return;
+      await lamp(false); next = performance.now() + 7 * dot;
+      $('sendT').textContent = 'Sending ' + (text.length > 60 ? text.slice(0, 58) + '\u2026' : text);
+      let k = 0;
+      for (const seg of p.segs) {
+        await until(next, mine); if (!live()) return;
+        const t = performance.now(), done = lamp(seg.on);
+        if (t - next > 20) next = t;                             // came late: move the rest, never squeeze
+        next += (seg.u1 - seg.u0) * dot;
+        shown = { p, seg, t, dot };
+        while (k < p.names.length - 1 && p.names[k].u1 <= seg.u0) k++;
+        if (seg.on) bulb(p.names[k].name, p.names[k].name.length > 1);
+        await done;
+      }
+      await until(next, mine); if (!live()) return;
+      await lamp(false); await wait(100);
+      if (S.again !== 'yes') break;
+      $('sendT').textContent = 'Sent. Starting again';
+    }
+    if (live()) go('home', 'Sent.');
+  } catch (e) {
+    if (!live() || e.name === 'Left') return;
+    go('home', e.name === 'NotAllowedError' ? 'The flashlight needs the camera permission. Tap Send to be asked again.'
+      : e.name === 'NoTorch' ? 'This phone or browser does not let web apps use the flashlight.'
+      : 'The flashlight did not respond. Try again.', true);
+  }
+}
+function bulb(text, word) { $('bulb').textContent = text; $('bulb').className = word ? 'word' : ''; }
+
+/* ---------- reading ---------- */
+const SIZE = 240, eye = document.createElement('canvas'), ZOOMS = [1, 2, 4];
+eye.width = eye.height = SIZE;
+let rec, live, last, zoom = 0, segsNow = [], lastRead = 0, lastTime = -1, shift = 0;
+const empty = () => ({ t: [], spot: [], area: [], all: [] });
+function fresh() { rec = empty(); live = null; segsNow = []; }
+async function read() {
+  go('reading'); fresh(); last = null; show();
+  try { await openCamera({ facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } }); }
+  catch (e) {
+    if (e.name === 'Left' || place !== 'reading') return;
+    return go('home', e.name === 'NotAllowedError' ? 'The camera was not allowed. Tap Read a signal to be asked again.' : 'The camera did not start. Try again.');
+  }
+  follow(stream);
+}
+function follow(mine) {
+  const step = () => { if (stream !== mine || place !== 'reading') return; try { frame(performance.now()); } finally { again(); } };
+  const again = () => video.requestVideoFrameCallback ? video.requestVideoFrameCallback(step) : requestAnimationFrame(() => { if (video.currentTime === lastTime) return stream === mine && again(); lastTime = video.currentTime; step(); });
+  again();
+}
+function frame(t) {
+  const W = video.videoWidth, H = video.videoHeight;
+  if (!W) return;
+  const v = $('view').getBoundingClientRect(), r = $('ring').getBoundingClientRect(), k = Math.max(v.width / W, v.height / H), z = ZOOMS[zoom];
+  // the picture is enlarged around the middle of the circle, so that point stays where it is
+  const cx = (r.left + r.width / 2 - v.left - (v.width - W * k) / 2) / k, cy = (r.top + r.height / 2 - v.top - (v.height - H * k) / 2) / k, d = r.width / k / z;
+  const g = eye.getContext('2d', { willReadFrequently: true });
+  g.drawImage(video, cx - d / 2, cy - d / 2, d, d, 0, 0, SIZE, SIZE);
+  const m = measure(g.getImageData(0, 0, SIZE, SIZE).data, SIZE);
+  rec.t.push(t); rec.spot.push(m.spot); rec.area.push(m.area); rec.all.push(m.all);
+  if (t - lastRead > 90) { lastRead = t; understand(t); }
+}
+const cut = t => { let i = 0; while (i < rec.t.length && rec.t[i] <= t) i++; for (const k in rec) rec[k].splice(0, i); };
+function understand(t) {
+  const { segs, r } = readLight(rec);
+  segsNow = segs;
+  if (!r && segs.length && rec.spot[rec.spot.length - 1] < 110) segs[segs.length - 1].on = false;   // only the camera getting used to the dark
+  const old = live;
+  live = r;
+  // the message ended, or the light has been gone for so long that it will not go on
+  if (r && r.done) { last = { text: r.text, whole: r.kind === 'sure', bad: r.bad }; live = null; cut(r.until); }
+  else if (r && t - r.until > Math.max(4000, 16 * r.u)) { if (r.text && (r.kind === 'sure' || !last || !last.whole)) last = { text: r.text, broken: true, bad: r.bad }; live = null; cut(r.until); }
+  else if (!r && old && old.kind === 'sure' && old.text) { last = { text: old.text, broken: true, bad: old.bad }; }
+  if (!live && rec.t.length && t - rec.t[0] > 60000) cut(t - 30000);
+  if (rec.t.length && t - rec.t[0] > 900000) cut(t - 600000);
+  show();
+}
+function show() {
+  const lit = segsNow.length && segsNow[segsNow.length - 1].on, blinking = segsNow.length > 3, main = live && (live.kind === 'sure' || !last) ? live : last;
+  $('ring').classList.toggle('lit', !!lit);
+  put($('say'), live ? live.kind === 'sure' ? 'Reading' : 'Missed the start, so this may be wrong'
+    : last && !blinking ? last.broken ? 'The light stopped before the end' : 'Message complete'
+    : blinking ? 'Light seen. Waiting for a message to start' : 'Keep the flashing light inside the circle');
+  put($('got'), main ? main.text : '');
+  put($('now'), live && main === live ? live.cur.replace(/\./g, '\u00b7').replace(/-/g, '\u2212') : '');
+  $('text').classList.toggle('unsure', !!live && main === live && live.kind !== 'sure');
+  const before = last && main !== last ? last.text : '';
+  $('old').hidden = !before; put($('old'), before && 'Before: ' + before);
+  $('copy').disabled = $('clear').disabled = !main || !main.text;
+  $('acts').style.visibility = main && main.text ? '' : 'hidden';
+  if (live) $('text').scrollTop = 1e6;
+}
+const put = (el, text) => { if (el.textContent !== text) el.textContent = text; };
+
+/* ---------- the paper tape ---------- */
+function tape(id, unit, at, marks, names, head) {                // at: what is at x = 0, in units
+  const c = $(id), w = c.clientWidth, h = 64, q = devicePixelRatio || 1;
+  if (!w) return;
+  if (c.width !== Math.round(w * q)) { c.width = Math.round(w * q); c.height = h * q; }
+  const g = c.getContext('2d');
+  g.setTransform(q, 0, 0, q, 0, 0); g.clearRect(0, 0, w, h);
+  const top = names ? 14 : 24;
+  for (const m of marks) {
+    const x = (m.u0 - at) * unit, wide = (m.u1 - m.u0) * unit;
+    if (x > w || x + wide < 0) continue;
+    g.fillStyle = head !== undefined && x + wide / 2 < head ? '#8f96b8' : '#0c1645';
+    g.beginPath(); g.roundRect ? g.roundRect(x, top, wide, 16, Math.min(8, unit / 2)) : g.rect(x, top, wide, 16); g.fill();
+  }
+  if (names) {
+    g.font = '600 15px ui-rounded,-apple-system,system-ui,sans-serif'; g.textAlign = 'center'; g.fillStyle = '#0c1645';
+    for (const n of names) { const x = ((n.u0 + n.u1) / 2 - at) * unit; if (x > -40 && x < w + 40) g.fillText(n.name, x, 52); }
+  }
+  if (head !== undefined) { g.fillStyle = '#d3341f'; g.fillRect(head - 1.5, 0, 3, h); }
+}
+function preview() {
+  const raw = $('msg').value, text = clean(raw), p = text ? plan(text) : null, U = 9;
+  const same = text === raw.replace(/\s+/g, ' ').trim().toUpperCase();
+  tape('tapeH', U, p ? p.names[1].u0 - 24 / U : 0, p ? p.segs.filter(s => s.on && s.u0 >= p.names[1].u0) : [], p ? p.names.slice(1, -1) : []);
+  const sec = p ? Math.round((p.units * DOT[S.speed] + 7 * DOT[S.speed] + 1500) / 1000) : 0;
+  $('info').textContent = !p ? '' : (same ? '' : 'Will be sent as \u201c' + text + '\u201d. ') + 'Takes about ' + (sec < 60 ? sec + ' seconds.' : Math.floor(sec / 60) + ' min ' + sec % 60 + ' s.');
+  $('send').textContent = S.light === 'screen' ? 'Send by screen' : 'Send by flashlight';
+}
+(function draw() {
+  requestAnimationFrame(draw);
+  if (place === 'sending') {
+    const U = 13, w = $('tapeS').clientWidth, head = w / 3;
+    if (!shown) return tape('tapeS', U, 0, [], []);
+    const { p, seg, t, dot } = shown, u = Math.min(seg.u1, seg.u0 + (performance.now() - t) / dot);
+    tape('tapeS', U, u - head / U, p.segs.filter(s => s.on), p.names, head);
+  }
+  if (place === 'reading') {
+    const px = .055, w = $('tapeR').clientWidth, now = performance.now();
+    tape('tapeR', px, now - w / px, segsNow.filter(s => s.on).map(s => ({ u0: s.t0, u1: s.open ? now : s.t1 })));
+  }
+})();
+
+/* ---------- buttons ---------- */
+$('msg').value = S.msg || '';
+$('msg').oninput = () => { S.msg = $('msg').value; save(); $('why').textContent = ''; $('useScreen').hidden = true; preview(); };
+$('msg').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); $('msg').blur(); } };   // hides the keyboard
+$('send').onclick = send;
+$('useScreen').onclick = () => { S.light = 'screen'; save(); preview(); send(); };
+$('read').onclick = read;
+$('stop').onclick = () => go('home', 'Stopped.');
+$('home1').onclick = () => go('home');
+$('zoom').onclick = () => { zoom = (zoom + 1) % ZOOMS.length; $('zoom').textContent = ZOOMS[zoom] + '\u00d7'; aim(); };
+function aim() { const v = $('view').getBoundingClientRect(), r = $('ring').getBoundingClientRect(); video.style.transformOrigin = `${r.left + r.width / 2 - v.left}px ${r.top + r.height / 2 - v.top}px`; video.style.transform = ZOOMS[zoom] > 1 ? `scale(${ZOOMS[zoom]})` : ''; }
+$('clear').onclick = () => { fresh(); last = null; show(); };
+$('copy').onclick = async () => {
+  const b = $('copy');
+  try { await navigator.clipboard.writeText($('got').textContent); b.textContent = 'Copied'; } catch { b.textContent = 'Hold the text to copy'; }
+  setTimeout(() => b.textContent = 'Copy', 1800);
+};
+$('gear').onclick = () => { for (const i of $('set').querySelectorAll('input')) i.checked = S[i.name] === i.value; $('set').showModal(); $('set').scrollTop = 0; };
+$('set').onchange = e => { S[e.target.name] = e.target.value; save(); preview(); };
+document.addEventListener('visibilitychange', async () => {
+  if (document.hidden) { if (place === 'sending') go('home', 'Sending stopped because you left the app.'); return; }
+  if (place === 'reading') {
+    awake(true); fresh();
+    video.play().catch(() => {});
+    const t = video.currentTime;
+    await wait(1200);
+    if (place === 'reading' && !document.hidden && video.currentTime === t) read();
+  }
+});
+addEventListener('resize', () => { gap(); preview(); if (place === 'reading') aim(); });
+// iPhone home-screen apps can leave a strip at the bottom, the pages are made taller to cover it
+function gap() {
+  const g = navigator.standalone && innerHeight > innerWidth ? screen.height - innerHeight : 0;
+  document.documentElement.style.setProperty('--gap', (g > 0 && g < 100 ? g : 0) + 'px');
+}
+gap(); preview();
+(async () => {
+  let ok = false;
+  try { await navigator.serviceWorker.register('sw.js'); ok = !!(await Promise.race([navigator.serviceWorker.ready, wait(6000)])); } catch {}
+  $('off').textContent = ok ? 'Ready. Baterka works without internet.' : 'Not ready yet. Open Baterka once more while you are online.';
+})();
+</script>
+</body>
+</html>

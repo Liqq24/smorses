@@ -1,0 +1,12 @@
+{
+  "name": "Baterka",
+  "short_name": "Baterka",
+  "description": "Send a message with the flashlight, or read one with the camera, in Morse code.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#2340b8",
+  "theme_color": "#2340b8",
+  "icons": [{ "src": "icon.png", "sizes": "512x512", "type": "image/png" }]
+}
