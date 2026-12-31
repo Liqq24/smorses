@@ -56,7 +56,7 @@ The camera picture is read on the phone and is not saved or uploaded. Your last 
 
 ## Limits
 
-- Morse code has no accents, so "čau" is sent as "CAU". Emoji and some signs are left out.
+- Morse code has no accents, so "café" is sent as "CAFE". Emoji and some signs are left out.
 - It is slow. At Normal speed, a short sentence takes about a minute.
 - Darkness works best. In daylight, or with other bright or moving lights inside the circle, letters can be wrong. Do not rely on it in an emergency.
 - Sending by flashlight needs a recent version of iOS.
